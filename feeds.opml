@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0">
+  <head>
+    <title>AI - people to follow</title>
+  </head>
+  <body>
+    <outline text="AI - Deep Dives" title="AI - Deep Dives">
+      <outline type="rss" text="Ahead of AI (Sebastian Raschka)" xmlUrl="https://magazine.sebastianraschka.com/feed" htmlUrl="https://magazine.sebastianraschka.com"/>
+      <outline type="rss" text="Interconnects (Nathan Lambert)" xmlUrl="https://www.interconnects.ai/feed" htmlUrl="https://www.interconnects.ai"/>
+      <outline type="rss" text="Deep (Learning) Focus (Cameron R. Wolfe)" xmlUrl="https://cameronrwolfe.substack.com/feed" htmlUrl="https://cameronrwolfe.substack.com"/>
+      <outline type="rss" text="Exploring Language Models (Maarten Grootendorst)" xmlUrl="https://newsletter.maartengrootendorst.com/feed" htmlUrl="https://newsletter.maartengrootendorst.com"/>
+      <outline type="rss" text="Lil'Log (Lilian Weng)" xmlUrl="https://lilianweng.github.io/index.xml" htmlUrl="https://lilianweng.github.io"/>
+      <outline type="rss" text="Jay Alammar" xmlUrl="https://jalammar.github.io/feed.xml" htmlUrl="https://jalammar.github.io"/>
+      <outline type="rss" text="Andrej Karpathy (blog)" xmlUrl="https://karpathy.bearblog.dev/feed/" htmlUrl="https://karpathy.bearblog.dev"/>
+    </outline>
+    <outline text="AI - Applied" title="AI - Applied">
+      <outline type="rss" text="Simon Willison" xmlUrl="https://simonwillison.net/atom/everything/" htmlUrl="https://simonwillison.net"/>
+      <outline type="rss" text="Chip Huyen" xmlUrl="https://huyenchip.com/feed.xml" htmlUrl="https://huyenchip.com"/>
+      <outline type="rss" text="Eugene Yan" xmlUrl="https://eugeneyan.com/rss/" htmlUrl="https://eugeneyan.com"/>
+      <outline type="rss" text="Hamel Husain" xmlUrl="https://hamel.dev/index.xml" htmlUrl="https://hamel.dev"/>
+    </outline>
+    <outline text="AI - News and Big Picture" title="AI - News and Big Picture">
+      <outline type="rss" text="Latent Space + AINews (swyx)" xmlUrl="https://www.latent.space/feed" htmlUrl="https://www.latent.space"/>
+      <outline type="rss" text="Import AI (Jack Clark)" xmlUrl="https://importai.substack.com/feed" htmlUrl="https://importai.substack.com"/>
+      <outline type="rss" text="One Useful Thing (Ethan Mollick)" xmlUrl="https://www.oneusefulthing.org/feed" htmlUrl="https://www.oneusefulthing.org"/>
+      <outline type="rss" text="AI as Normal Technology (Narayanan and Kapoor)" xmlUrl="https://www.normaltech.ai/feed" htmlUrl="https://www.normaltech.ai"/>
+      <outline type="rss" text="Dwarkesh Podcast (articles)" xmlUrl="https://www.dwarkesh.com/feed" htmlUrl="https://www.dwarkesh.com"/>
+    </outline>
+    <outline text="AI - Videos" title="AI - Videos">
+      <outline type="rss" text="Andrej Karpathy (YouTube)" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCXUPKJO5MZQN11PqgIvyuvQ" htmlUrl="https://www.youtube.com/@AndrejKarpathy"/>
+      <outline type="rss" text="Umar Jamil (YouTube)" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCtAcpQcYerN8xxZJYTfWBMw" htmlUrl="https://www.youtube.com/@umarjamilai"/>
+      <outline type="rss" text="3Blue1Brown (YouTube)" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCYO_jab_esuFRV4b17AJtAw" htmlUrl="https://www.youtube.com/@3blue1brown"/>
+      <outline type="rss" text="Yannic Kilcher (YouTube)" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCZHmQk67mSJgfCCTn7xBfew" htmlUrl="https://www.youtube.com/@YannicKilcher"/>
+      <outline type="rss" text="Dwarkesh Patel (YouTube)" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UCXl4i9dYBrFOabk0xGmbkRA" htmlUrl="https://www.youtube.com/@DwarkeshPatel"/>
+    </outline>
+  </body>
+</opml>

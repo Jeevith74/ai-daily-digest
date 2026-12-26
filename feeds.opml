@@ -21,7 +21,7 @@
     </outline>
     <outline text="AI - News and Big Picture" title="AI - News and Big Picture">
       <outline type="rss" text="Latent Space + AINews (swyx)" xmlUrl="https://www.latent.space/feed" htmlUrl="https://www.latent.space"/>
-      <outline type="rss" text="Import AI (Jack Clark)" xmlUrl="https://importai.substack.com/feed" htmlUrl="https://importai.substack.com"/>
+      <outline type="rss" text="Import AI (Jack Clark)" xmlUrl="https://jack-clark.net/feed/" htmlUrl="https://jack-clark.net"/>
       <outline type="rss" text="One Useful Thing (Ethan Mollick)" xmlUrl="https://www.oneusefulthing.org/feed" htmlUrl="https://www.oneusefulthing.org"/>
       <outline type="rss" text="AI as Normal Technology (Narayanan and Kapoor)" xmlUrl="https://www.normaltech.ai/feed" htmlUrl="https://www.normaltech.ai"/>
       <outline type="rss" text="Dwarkesh Podcast (articles)" xmlUrl="https://www.dwarkesh.com/feed" htmlUrl="https://www.dwarkesh.com"/>

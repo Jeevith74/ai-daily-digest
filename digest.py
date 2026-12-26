@@ -53,7 +53,12 @@ FIRST_RUN_HOURS = 48                                          # first run: only 
 MAX_PER_FEED = int(os.environ.get("MAX_PER_FEED", "5"))       # stops one busy blog flooding you
 KEEP_SEEN_DAYS = 60
 BATCH_SIZE = 15
-USER_AGENT = "Mozilla/5.0 (compatible; daily-digest/1.0)"
+HEADERS = {
+    "User-Agent": ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                   "(KHTML, like Gecko) Chrome/131.0 Safari/537.36"),
+    "Accept": "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
 
 PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2}
 
@@ -125,8 +130,19 @@ def entry_time(entry) -> datetime | None:
 
 
 def fetch_feed(feed: Feed) -> list:
-    resp = requests.get(feed.url, headers={"User-Agent": USER_AGENT}, timeout=25)
-    resp.raise_for_status()
+    # YouTube and some hosts return 5xx/429 now and then; try a few times
+    for attempt in range(3):
+        try:
+            resp = requests.get(feed.url, headers=HEADERS, timeout=25)
+            if resp.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+                time.sleep(5 * (attempt + 1))
+                continue
+            resp.raise_for_status()
+            break
+        except (requests.ConnectionError, requests.Timeout):
+            if attempt == 2:
+                raise
+            time.sleep(5 * (attempt + 1))
     parsed = feedparser.parse(resp.content)
     if parsed.bozo and not parsed.entries:
         raise ValueError(f"could not read feed ({parsed.bozo_exception})")
@@ -177,26 +193,44 @@ def collect_new_items(feeds: list[Feed], seen: dict, now: datetime, fetch=fetch_
 
 
 # Summaries
-def call_model(messages: list[dict], token: str) -> str:
-    for attempt in range(3):
+def call_model(messages: list[dict], token: str) -> dict:
+    """Ask the model and return its JSON answer. Retries on rate limits and bad replies."""
+    last_error = "no reply"
+    for attempt in range(4):
+        body = {"model": MODEL, "messages": messages, "temperature": 0.2}
+        if attempt < 2:  # some replies come back empty in JSON mode; drop it on later tries
+            body["response_format"] = {"type": "json_object"}
         resp = requests.post(
             MODELS_URL,
-            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
-            json={"model": MODEL, "messages": messages, "temperature": 0.2,
-                  "response_format": {"type": "json_object"}},
-            timeout=120,
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json",
+                     "Accept": "application/json"},
+            json=body, timeout=120,
         )
-        if resp.status_code == 429 and attempt < 2:
+        if resp.status_code == 429:
+            last_error = "rate limited"
             time.sleep(20 * (attempt + 1))
             continue
-        resp.raise_for_status()
-        return resp.json()["choices"][0]["message"]["content"]
-    raise RuntimeError("model rate-limited")
+        if resp.status_code >= 400:
+            last_error = f"HTTP {resp.status_code}: {resp.text[:200]}"
+            time.sleep(5)
+            continue
+        try:
+            content = resp.json()["choices"][0]["message"].get("content") or ""
+            return parse_json(content)
+        except (ValueError, KeyError, IndexError) as exc:
+            last_error = f"{exc}; reply started with: {resp.text[:200]!r}"
+            time.sleep(3)
+    raise RuntimeError(last_error)
 
 
 def parse_json(text: str) -> dict:
-    text = text.strip()
+    text = (text or "").strip()
     text = re.sub(r"^```(?:json)?\s*|\s*```$", "", text)
+    if not text.startswith("{"):  # model added words around the JSON
+        match = re.search(r"\{.*\}", text, flags=re.S)
+        if not match:
+            raise ValueError("reply had no JSON")
+        text = match.group(0)
     return json.loads(text)
 
 
@@ -233,9 +267,9 @@ def summarize(items: list[Item], token: str | None) -> tuple[list[str], bool]:
             for n, it in enumerate(batch, 1)
         )
         try:
-            data = parse_json(call_model(
+            data = call_model(
                 [{"role": "system", "content": SUMMARY_PROMPT},
-                 {"role": "user", "content": listing}], token))
+                 {"role": "user", "content": listing}], token)
             by_n = {int(d["n"]): d for d in data.get("items", [])}
         except Exception as exc:
             print(f"  ! AI summary failed, using excerpts: {exc}", file=sys.stderr)
@@ -254,9 +288,9 @@ def summarize(items: list[Item], token: str | None) -> tuple[list[str], bool]:
     overview: list[str] = []
     try:
         listing = "\n".join(f"- {it.source}: {it.title}. {it.summary}" for it in items)
-        overview = parse_json(call_model(
+        overview = call_model(
             [{"role": "system", "content": OVERVIEW_PROMPT},
-             {"role": "user", "content": listing}], token)).get("overview", [])[:5]
+             {"role": "user", "content": listing}], token).get("overview", [])[:5]
     except Exception as exc:
         print(f"  ! overview failed: {exc}", file=sys.stderr)
     return overview, ai_ok
@@ -337,16 +371,43 @@ border-bottom:2px solid #111827;padding-bottom:4px;margin:24px 0 0;">{esc(folder
 
 
 def send_email(subject: str, html_body: str, text_body: str) -> None:
-    sender = os.environ["GMAIL_ADDRESS"]
-    password = os.environ["GMAIL_APP_PASSWORD"].replace(" ", "")
-    to = os.environ.get("TO_EMAIL") or sender
+    sender = os.environ.get("GMAIL_ADDRESS", "").strip()
+    password = re.sub(r"\s", "", os.environ.get("GMAIL_APP_PASSWORD", ""))
+    if not sender or not password:
+        raise SystemExit("GMAIL_ADDRESS or GMAIL_APP_PASSWORD secret is missing or empty.")
+    if len(password) != 16:
+        print(f"  ! Warning: app password is {len(password)} characters; Gmail app passwords are 16.",
+              file=sys.stderr)
+    to = (os.environ.get("TO_EMAIL") or "").strip() or sender
+    # accept commas, semicolons, spaces or new lines between addresses
+    recipients = [a for a in re.split(r"[,;\s]+", to) if a]
     msg = MIMEMultipart("alternative")
-    msg["Subject"], msg["From"], msg["To"] = subject, f"AI Digest <{sender}>", to
+    msg["Subject"], msg["From"], msg["To"] = subject, f"AI Digest <{sender}>", ", ".join(recipients)
     msg.attach(MIMEText(text_body, "plain", "utf-8"))
     msg.attach(MIMEText(html_body, "html", "utf-8"))
-    with smtplib.SMTP_SSL("smtp.gmail.com", 465, context=ssl.create_default_context()) as s:
-        s.login(sender, password)
-        s.sendmail(sender, [a.strip() for a in to.split(",")], msg.as_string())
+    # Gmail sometimes drops connections from cloud servers; retry, then try port 587
+    attempts = [("ssl", 465), ("ssl", 465), ("starttls", 587), ("starttls", 587)]
+    for n, (mode, port) in enumerate(attempts, 1):
+        try:
+            ctx = ssl.create_default_context()
+            if mode == "ssl":
+                server = smtplib.SMTP_SSL("smtp.gmail.com", port, context=ctx, timeout=60)
+            else:
+                server = smtplib.SMTP("smtp.gmail.com", port, timeout=60)
+                server.starttls(context=ctx)
+            with server as s:
+                s.login(sender, password)
+                s.sendmail(sender, recipients, msg.as_string())
+            return
+        except smtplib.SMTPAuthenticationError as exc:
+            raise SystemExit(
+                "Gmail rejected the login. Check GMAIL_ADDRESS, and create a new app password "
+                f"at https://myaccount.google.com/apppasswords. ({exc.smtp_code})")
+        except (smtplib.SMTPServerDisconnected, smtplib.SMTPConnectError, OSError) as exc:
+            print(f"  ! Email attempt {n} ({mode}:{port}) failed: {exc}", file=sys.stderr)
+            if n == len(attempts):
+                raise
+            time.sleep(10 * n)
 
 
 # State
